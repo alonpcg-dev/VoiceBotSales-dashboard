@@ -844,9 +844,13 @@
         s.querySelector('span:last-child').style.fontWeight = '400';
       });
       document.querySelectorAll('.compliance-item').forEach(c => {
-        const icon = c.querySelector('i');
-        icon.setAttribute('data-lucide', 'circle');
-        icon.style.color = 'var(--pc-grey-border)';
+        const oldIcon = c.querySelector('i') || c.querySelector('svg');
+        if (oldIcon) {
+          const newIcon = document.createElement('i');
+          newIcon.setAttribute('data-lucide', 'circle');
+          newIcon.style.cssText = 'width: 14px; height: 14px; color: var(--pc-grey-border);';
+          oldIcon.replaceWith(newIcon);
+        }
         c.querySelector('span').style.color = 'var(--pc-grey-text)';
       });
       lucide.createIcons();
@@ -898,9 +902,13 @@
             item.compliance.forEach(check => {
               const comp = document.querySelector(`.compliance-item[data-check="${check}"]`);
               if (comp) {
-                const icon = comp.querySelector('i');
-                icon.setAttribute('data-lucide', 'check-circle');
-                icon.style.color = 'var(--pc-success)';
+                const oldIcon = comp.querySelector('i') || comp.querySelector('svg');
+                if (oldIcon) {
+                  const newIcon = document.createElement('i');
+                  newIcon.setAttribute('data-lucide', 'check-circle');
+                  newIcon.style.cssText = 'width: 14px; height: 14px; color: var(--pc-success);';
+                  oldIcon.replaceWith(newIcon);
+                }
                 comp.querySelector('span').style.color = 'var(--pc-dark)';
                 comp.querySelector('span').style.fontWeight = '600';
                 lucide.createIcons();
@@ -939,9 +947,13 @@
         s.querySelector('span:last-child').style.fontWeight = '400';
       });
       document.querySelectorAll('.compliance-item').forEach(c => {
-        const icon = c.querySelector('i');
-        icon.setAttribute('data-lucide', 'circle');
-        icon.style.color = 'var(--pc-grey-border)';
+        const oldIcon = c.querySelector('i') || c.querySelector('svg');
+        if (oldIcon) {
+          const newIcon = document.createElement('i');
+          newIcon.setAttribute('data-lucide', 'circle');
+          newIcon.style.cssText = 'width: 14px; height: 14px; color: var(--pc-grey-border);';
+          oldIcon.replaceWith(newIcon);
+        }
         c.querySelector('span').style.color = 'var(--pc-grey-text)';
         c.querySelector('span').style.fontWeight = '400';
       });
