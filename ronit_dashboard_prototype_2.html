@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ronit by PassportCard - Operations Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --pc-red: #E3000F;
+      --pc-red-hover: #C2000D;
+      --pc-dark: #1A1A2E;
+      --pc-white: #FFFFFF;
+      --pc-grey-bg: #F7F7F8;
+      --pc-grey-border: #E5E5E7;
+      --pc-grey-text: #6B7280;
+      --pc-success: #10B981;
+      --pc-warning: #F59E0B;
+      --pc-error: #EF4444;
+      --pc-blue: #3B82F6;
+      --pc-radius: 12px;
+      --pc-radius-sm: 8px;
+      --pc-shadow: 0 1px 3px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.06);
+      --pc-shadow-lg: 0 10px 25px rgba(0,0,0,0.08);
+    }
+    * { font-family: 'Plus Jakarta Sans', sans-serif; margin: 0; padding: 0; box-sizing: border-box; }
+    body { background: var(--pc-grey-bg); color: var(--pc-dark); }
+    .mono { font-family: 'IBM Plex Mono', monospace; }
+    
+    /* Sidebar */
+    .sidebar { width: 240px; background: var(--pc-dark); min-height: 100vh; position: fixed; left: 0; top: 0; z-index: 50; transition: transform 0.3s ease; }
+    .sidebar-item { display: flex; align-items: center; gap: 12px; padding: 12px 20px; color: rgba(255,255,255,0.6); cursor: pointer; transition: all 0.2s ease; font-size: 14px; font-weight: 500; border-left: 3px solid transparent; }
+    .sidebar-item:hover { color: rgba(255,255,255,0.9); background: rgba(255,255,255,0.05); }
+    .sidebar-item.active { color: #fff; background: rgba(227,0,15,0.15); border-left-color: var(--pc-red); }
+    .sidebar-item i { width: 20px; height: 20px; flex-shrink: 0; }
+    
+    /* Cards */
+    .card { background: var(--pc-white); border-radius: var(--pc-radius); box-shadow: var(--pc-shadow); overflow: hidden; }
+    .card:hover { box-shadow: var(--pc-shadow-lg); }
+    
+    /* KPI Card */
+    .kpi-card { padding: 20px 24px; position: relative; }
+    .kpi-label { font-size: 13px; font-weight: 500; color: var(--pc-grey-text); text-transform: uppercase; letter-spacing: 0.04em; }
+    .kpi-value { font-family: 'IBM Plex Mono', monospace; font-size: 32px; font-weight: 500; color: var(--pc-dark); margin: 4px 0; }
+    .kpi-delta { font-size: 13px; font-weight: 600; display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 99px; }
+    .kpi-delta.up { color: #059669; background: #ECFDF5; }
+    .kpi-delta.down { color: #DC2626; background: #FEF2F2; }
+    .kpi-delta.neutral { color: var(--pc-grey-text); background: var(--pc-grey-bg); }
+    
+    /* Chart area */
+    .chart-area { position: relative; height: 200px; }
+    .chart-bar { position: absolute; bottom: 0; border-radius: 4px 4px 0 0; transition: height 0.6s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .chart-line { fill: none; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+    
+    /* Funnel */
+    .funnel-stage { display: flex; align-items: center; gap: 16px; padding: 14px 20px; border-bottom: 1px solid var(--pc-grey-border); transition: background 0.2s; }
+    .funnel-stage:hover { background: var(--pc-grey-bg); }
+    .funnel-stage:last-child { border-bottom: none; }
+    .funnel-bar { height: 8px; border-radius: 99px; transition: width 0.8s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    
+    /* Call sim */
+    .call-bubble { max-width: 80%; padding: 12px 16px; border-radius: 16px; font-size: 14px; line-height: 1.5; animation: bubbleIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+    .call-bubble.ronit { background: linear-gradient(135deg, #FEE2E2, #FEF2F2); border-bottom-left-radius: 4px; align-self: flex-start; }
+    .call-bubble.customer { background: var(--pc-grey-bg); border-bottom-right-radius: 4px; align-self: flex-end; }
+    .call-bubble.system { background: #EFF6FF; color: var(--pc-blue); font-size: 12px; font-weight: 600; text-align: center; align-self: center; max-width: 100%; border-radius: 8px; }
+    
+    @keyframes bubbleIn { from { opacity: 0; transform: translateY(10px) scale(0.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+    @keyframes countUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+    
+    .animate-in { animation: fadeIn 0.5s ease forwards; }
+    .pulse { animation: pulse 2s ease-in-out infinite; }
+    
+    /* Scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--pc-grey-border); border-radius: 3px; }
+    
+    /* Status dot */
+    .status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .status-dot.live { background: var(--pc-success); box-shadow: 0 0 0 3px rgba(16,185,129,0.2); animation: pulse 2s infinite; }
+    .status-dot.idle { background: var(--pc-grey-border); }
+    
+    /* Tab */
+    .tab { padding: 10px 20px; font-size: 14px; font-weight: 600; color: var(--pc-grey-text); border-bottom: 2px solid transparent; cursor: pointer; transition: all 0.2s; }
+    .tab.active { color: var(--pc-red); border-bottom-color: var(--pc-red); }
+    .tab:hover:not(.active) { color: var(--pc-dark); }
+    
+    /* Table */
+    .data-table th { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; color: var(--pc-grey-text); text-align: left; padding: 10px 16px; border-bottom: 2px solid var(--pc-grey-border); }
+    .data-table td { font-size: 14px; padding: 12px 16px; border-bottom: 1px solid var(--pc-grey-border); }
+    .data-table tr:hover td { background: var(--pc-grey-bg); }
+    
+    /* Wave badge */
+    .wave-badge { font-size: 11px; font-weight: 700; padding: 3px 8px; border-radius: 4px; text-transform: uppercase; letter-spacing: 0.04em; }
+    
+    /* Main content */
+    .main-content { margin-left: 240px; padding: 24px 32px; min-height: 100vh; }
+    
+    @media (max-width: 1024px) {
+      .sidebar { transform: translateX(-100%); }
+      .sidebar.open { transform: translateX(0); }
+      .main-content { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <!-- Sidebar -->
+  <aside class="sidebar" id="sidebar">
+    <div style="padding: 24px 20px 32px; border-bottom: 1px solid rgba(255,255,255,0.08);">
+      <img src="https://www.passportcard.com/wp-content/uploads/2024/09/Vector-1.svg" alt="PassportCard" style="height: 24px; filter: brightness(0) invert(1);">
+      <div style="margin-top: 12px; display: flex; align-items: center; gap: 8px;">
+        <div style="width: 28px; height: 28px; border-radius: 8px; background: linear-gradient(135deg, var(--pc-red), var(--pc-red-hover)); display: flex; align-items: center; justify-content: center;">
+          <span style="color: white; font-size: 13px; font-weight: 800;">R</span>
+        </div>
+        <div>
+          <div style="color: #fff; font-size: 14px; font-weight: 700;">Ronit</div>
+          <div style="color: rgba(255,255,255,0.4); font-size: 11px;">Voice Sales Agent</div>
+        </div>
+      </div>
+    </div>
+    
+    <nav style="padding: 12px 0;">
+      <div class="sidebar-item active" onclick="showView('dashboard')">
+        <i data-lucide="layout-dashboard"></i> Dashboard
+      </div>
+      <div class="sidebar-item" onclick="showView('calls')">
+        <i data-lucide="phone"></i> Live Calls
+      </div>
+      <div class="sidebar-item" onclick="showView('simulation')">
+        <i data-lucide="play-circle"></i> Call Simulation
+      </div>
+      <div class="sidebar-item" onclick="showView('funnel')">
+        <i data-lucide="filter"></i> Sales Funnel
+      </div>
+      <div class="sidebar-item" onclick="showView('languages')">
+        <i data-lucide="globe"></i> Languages
+      </div>
+    </nav>
+    
+    <div style="position: absolute; bottom: 0; left: 0; right: 0; padding: 16px 20px; border-top: 1px solid rgba(255,255,255,0.08);">
+      <div style="display: flex; align-items: center; gap: 8px;">
+        <span class="status-dot live"></span>
+        <span style="color: rgba(255,255,255,0.6); font-size: 12px;">System Operational</span>
+      </div>
+      <div style="color: rgba(255,255,255,0.3); font-size: 11px; margin-top: 4px;">Wave 2 Active | v1.0.4</div>
+    </div>
+  </aside>
+  
+  <!-- Mobile menu toggle -->
+  <button onclick="document.getElementById('sidebar').classList.toggle('open')" style="display: none; position: fixed; top: 16px; left: 16px; z-index: 60; background: var(--pc-dark); color: white; border: none; border-radius: 8px; padding: 8px; cursor: pointer;" id="menuBtn">
+    <i data-lucide="menu" style="width: 20px; height: 20px;"></i>
+  </button>
+  
+  <!-- Main Content -->
+  <main class="main-content" id="mainContent">
+    
+    <!-- Top Bar -->
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px;">
+      <div>
+        <h1 style="font-size: 24px; font-weight: 800; color: var(--pc-dark);">Operations Dashboard</h1>
+        <p style="font-size: 13px; color: var(--pc-grey-text); margin-top: 2px;">Real-time performance metrics for Ronit voice sales agent</p>
+      </div>
+      <div style="display: flex; align-items: center; gap: 16px;">
+        <div style="display: flex; align-items: center; gap: 8px; padding: 8px 14px; background: #ECFDF5; border-radius: 8px;">
+          <span class="status-dot live"></span>
+          <span style="font-size: 13px; font-weight: 600; color: #059669;">3 Active Calls</span>
+        </div>
+        <div style="padding: 8px 14px; background: white; border-radius: 8px; font-size: 13px; color: var(--pc-grey-text); box-shadow: var(--pc-shadow);">
+          <span class="mono">23 Mar 2026</span> | <span class="mono">14:32 IST</span>
+        </div>
+      </div>
+    </div>
+    
+    <!-- === DASHBOARD VIEW === -->
+    <div id="view-dashboard">
+      
+      <!-- KPI Row -->
+      <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 16px; margin-bottom: 24px;">
+        
+        <div class="card kpi-card">
+          <div class="kpi-label">Conversion Rate</div>
+          <div class="kpi-value" data-count="74.2" data-suffix="%">0%</div>
+          <span class="kpi-delta up"><i data-lucide="trending-up" style="width: 14px; height: 14px;"></i> +4.2% vs target</span>
+          <div style="position: absolute; top: 16px; right: 16px; width: 32px; height: 32px; border-radius: 8px; background: #ECFDF5; display: flex; align-items: center; justify-content: center;">
+            <i data-lucide="target" style="width: 16px; height: 16px; color: #059669;"></i>
+          </div>
+        </div>
+        
+        <div class="card kpi-card">
+          <div class="kpi-label">Policies Sold Today</div>
+          <div class="kpi-value" data-count="127" data-suffix="">0</div>
+          <span class="kpi-delta up"><i data-lucide="trending-up" style="width: 14px; height: 14px;"></i> +18 vs yesterday</span>
+          <div style="position: absolute; top: 16px; right: 16px; width: 32px; height: 32px; border-radius: 8px; background: #FEF2F2; display: flex; align-items: center; justify-content: center;">
+            <i data-lucide="file-check" style="width: 16px; height: 16px; color: var(--pc-red);"></i>
+          </div>
+        </div>
+        
+        <div class="card kpi-card">
+          <div class="kpi-label">Revenue Today</div>
+          <div class="kpi-value" data-count="68450" data-prefix="NIS " data-suffix="">0</div>
+          <span class="kpi-delta up"><i data-lucide="trending-up" style="width: 14px; height: 14px;"></i> +12% vs avg</span>
+          <div style="position: absolute; top: 16px; right: 16px; width: 32px; height: 32px; border-radius: 8px; background: #EFF6FF; display: flex; align-items: center; justify-content: center;">
+            <i data-lucide="banknote" style="width: 16px; height: 16px; color: var(--pc-blue);"></i>
+          </div>
+        </div>
+        
+        <div class="card kpi-card">
+          <div class="kpi-label">Avg Call Duration</div>
+          <div class="kpi-value" style="font-size: 28px;" data-count="2.4" data-suffix=" min">0 min</div>
+          <span class="kpi-delta up"><i data-lucide="trending-up" style="width: 14px; height: 14px;"></i> -0.3 min vs target</span>
+          <div style="position: absolute; top: 16px; right: 16px; width: 32px; height: 32px; border-radius: 8px; background: #FEF2F2; display: flex; align-items: center; justify-content: center;">
+            <i data-lucide="clock" style="width: 16px; height: 16px; color: var(--pc-red);"></i>
+          </div>
+        </div>
+        
+        <div class="card kpi-card">
+          <div class="kpi-label">Cost Per Sale</div>
+          <div class="kpi-value" style="font-size: 28px;" data-count="3.80" data-prefix="NIS " data-suffix="">0</div>
+          <span class="kpi-delta up"><i data-lucide="trending-up" style="width: 14px; height: 14px;"></i> -24% vs human</span>
+          <div style="position: absolute; top: 16px; right: 16px; width: 32px; height: 32px; border-radius: 8px; background: #ECFDF5; display: flex; align-items: center; justify-content: center;">
+            <i data-lucide="piggy-bank" style="width: 16px; height: 16px; color: #059669;"></i>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Charts Row -->
+      <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 24px;">
+        
+        <!-- Hourly Call Volume + Conversion -->
+        <div class="card" style="padding: 24px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+            <div>
+              <div style="font-size: 16px; font-weight: 700;">Hourly Performance</div>
+              <div style="font-size: 12px; color: var(--pc-grey-text);">Call volume and conversion rate by hour</div>
+            </div>
+            <div style="display: flex; gap: 16px; font-size: 12px;">
+              <span style="display: flex; align-items: center; gap: 4px;"><span style="width: 10px; height: 10px; border-radius: 2px; background: var(--pc-red); display: inline-block;"></span> Calls</span>
+              <span style="display: flex; align-items: center; gap: 4px;"><span style="width: 10px; height: 10px; border-radius: 2px; background: var(--pc-blue); display: inline-block;"></span> Conversion %</span>
+            </div>
+          </div>
+          <div class="chart-area" id="hourlyChart" style="height: 180px;"></div>
+          <div style="display: flex; justify-content: space-between; padding: 8px 0 0; border-top: 1px solid var(--pc-grey-border); margin-top: 8px;">
+            <span class="mono" style="font-size: 11px; color: var(--pc-grey-text);">06:00</span>
+            <span class="mono" style="font-size: 11px; color: var(--pc-grey-text);">09:00</span>
+            <span class="mono" style="font-size: 11px; color: var(--pc-grey-text);">12:00</span>
+            <span class="mono" style="font-size: 11px; color: var(--pc-grey-text);">15:00</span>
+            <span class="mono" style="font-size: 11px; color: var(--pc-grey-text);">18:00</span>
+            <span class="mono" style="font-size: 11px; color: var(--pc-grey-text);">21:00</span>
+            <span class="mono" style="font-size: 11px; color: var(--pc-grey-text);">00:00</span>
+          </div>
+        </div>
+        
+        <!-- Language Distribution -->
+        <div class="card" style="padding: 24px;">
+          <div style="font-size: 16px; font-weight: 700; margin-bottom: 4px;">Language Mix</div>
+          <div style="font-size: 12px; color: var(--pc-grey-text); margin-bottom: 20px;">Today's calls by language</div>
+          
+          <div id="langBars">
+            <div style="margin-bottom: 16px;">
+              <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                <span style="font-size: 13px; font-weight: 600;">Hebrew</span>
+                <span class="mono" style="font-size: 13px; color: var(--pc-grey-text);">68%</span>
+              </div>
+              <div style="height: 8px; background: var(--pc-grey-bg); border-radius: 99px; overflow: hidden;">
+                <div class="funnel-bar" style="width: 0%; background: var(--pc-red);" data-width="68%"></div>
+              </div>
+            </div>
+            <div style="margin-bottom: 16px;">
+              <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                <span style="font-size: 13px; font-weight: 600;">English</span>
+                <span class="mono" style="font-size: 13px; color: var(--pc-grey-text);">18%</span>
+              </div>
+              <div style="height: 8px; background: var(--pc-grey-bg); border-radius: 99px; overflow: hidden;">
+                <div class="funnel-bar" style="width: 0%; background: var(--pc-blue);" data-width="18%"></div>
+              </div>
+            </div>
+            <div style="margin-bottom: 16px;">
+              <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                <span style="font-size: 13px; font-weight: 600;">Russian</span>
+                <span class="mono" style="font-size: 13px; color: var(--pc-grey-text);">10%</span>
+              </div>
+              <div style="height: 8px; background: var(--pc-grey-bg); border-radius: 99px; overflow: hidden;">
+                <div class="funnel-bar" style="width: 0%; background: var(--pc-warning);" data-width="10%"></div>
+              </div>
+            </div>
+            <div style="margin-bottom: 16px;">
+              <div style="display: flex; justify-content: space-between; margin-bottom: 6px;">
+                <span style="font-size: 13px; font-weight: 600;">Arabic</span>
+                <span class="mono" style="font-size: 13px; color: var(--pc-grey-text);">4%</span>
+              </div>
+              <div style="height: 8px; background: var(--pc-grey-bg); border-radius: 99px; overflow: hidden;">
+                <div class="funnel-bar" style="width: 0%; background: var(--pc-success);" data-width="4%"></div>
+              </div>
+            </div>
+          </div>
+          
+          <div style="margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--pc-grey-border);">
+            <div style="display: flex; justify-content: space-between; font-size: 13px;">
+              <span style="color: var(--pc-grey-text);">Hebrew STT WER</span>
+              <span class="mono" style="font-weight: 600; color: var(--pc-success);">12.3%</span>
+            </div>
+            <div style="display: flex; justify-content: space-between; font-size: 13px; margin-top: 6px;">
+              <span style="color: var(--pc-grey-text);">Go/No-Go threshold</span>
+              <span class="mono" style="color: var(--pc-grey-text);">< 15%</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- Bottom Row -->
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
+        
+        <!-- Sales Funnel -->
+        <div class="card">
+          <div style="padding: 20px 24px 12px; border-bottom: 1px solid var(--pc-grey-border);">
+            <div style="font-size: 16px; font-weight: 700;">Sales Funnel</div>
+            <div style="font-size: 12px; color: var(--pc-grey-text);">Today's lead-to-sale pipeline</div>
+          </div>
+          <div>
+            <div class="funnel-stage">
+              <div style="width: 140px; flex-shrink: 0;">
+                <div style="font-size: 13px; font-weight: 600;">Leads Received</div>
+              </div>
+              <div style="flex: 1;">
+                <div style="height: 8px; background: var(--pc-grey-bg); border-radius: 99px; overflow: hidden;">
+                  <div class="funnel-bar" style="width: 0%; background: var(--pc-dark);" data-width="100%"></div>
+                </div>
+              </div>
+              <div class="mono" style="font-size: 14px; font-weight: 500; width: 60px; text-align: right;">342</div>
+            </div>
+            <div class="funnel-stage">
+              <div style="width: 140px; flex-shrink: 0;">
+                <div style="font-size: 13px; font-weight: 600;">Calls Connected</div>
+              </div>
+              <div style="flex: 1;">
+                <div style="height: 8px; background: var(--pc-grey-bg); border-radius: 99px; overflow: hidden;">
+                  <div class="funnel-bar" style="width: 0%; background: var(--pc-red);" data-width="78%"></div>
+                </div>
+              </div>
+              <div class="mono" style="font-size: 14px; font-weight: 500; width: 60px; text-align: right;">267</div>
+            </div>
+            <div class="funnel-stage">
+              <div style="width: 140px; flex-shrink: 0;">
+                <div style="font-size: 13px; font-weight: 600;">Consent Given</div>
+              </div>
+              <div style="flex: 1;">
+                <div style="height: 8px; background: var(--pc-grey-bg); border-radius: 99px; overflow: hidden;">
+                  <div class="funnel-bar" style="width: 0%; background: var(--pc-red);" data-width="65%"></div>
+                </div>
+              </div>
+              <div class="mono" style="font-size: 14px; font-weight: 500; width: 60px; text-align: right;">222</div>
+            </div>
+            <div class="funnel-stage">
+              <div style="width: 140px; flex-shrink: 0;">
+                <div style="font-size: 13px; font-weight: 600;">Quote Delivered</div>
+              </div>
+              <div style="flex: 1;">
+                <div style="height: 8px; background: var(--pc-grey-bg); border-radius: 99px; overflow: hidden;">
+                  <div class="funnel-bar" style="width: 0%; background: var(--pc-red);" data-width="53%"></div>
+                </div>
+              </div>
+              <div class="mono" style="font-size: 14px; font-weight: 500; width: 60px; text-align: right;">182</div>
+            </div>
+            <div class="funnel-stage">
+              <div style="width: 140px; flex-shrink: 0;">
+                <div style="font-size: 13px; font-weight: 600;">Payment Complete</div>
+              </div>
+              <div style="flex: 1;">
+                <div style="height: 8px; background: var(--pc-grey-bg); border-radius: 99px; overflow: hidden;">
+                  <div class="funnel-bar" style="width: 0%; background: var(--pc-success);" data-width="37%"></div>
+                </div>
+              </div>
+              <div class="mono" style="font-size: 14px; font-weight: 500; width: 60px; text-align: right;">127</div>
+            </div>
+            <div class="funnel-stage" style="background: #ECFDF5;">
+              <div style="width: 140px; flex-shrink: 0;">
+                <div style="font-size: 13px; font-weight: 700; color: #059669;">Policy Bound</div>
+              </div>
+              <div style="flex: 1;">
+                <div style="height: 8px; background: rgba(16,185,129,0.15); border-radius: 99px; overflow: hidden;">
+                  <div class="funnel-bar" style="width: 0%; background: var(--pc-success);" data-width="37%"></div>
+                </div>
+              </div>
+              <div class="mono" style="font-size: 14px; font-weight: 600; width: 60px; text-align: right; color: #059669;">127</div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Recent Calls -->
+        <div class="card">
+          <div style="padding: 20px 24px 12px; border-bottom: 1px solid var(--pc-grey-border); display: flex; justify-content: space-between; align-items: center;">
+            <div>
+              <div style="font-size: 16px; font-weight: 700;">Recent Calls</div>
+              <div style="font-size: 12px; color: var(--pc-grey-text);">Last 6 completed calls</div>
+            </div>
+            <span class="status-dot live"></span>
+          </div>
+          <table class="data-table" style="width: 100%;">
+            <thead>
+              <tr>
+                <th>Customer</th>
+                <th>Lang</th>
+                <th>Duration</th>
+                <th>Result</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td style="font-weight: 600;">Yossi M.</td>
+                <td><span style="font-size: 12px; padding: 2px 6px; border-radius: 4px; background: #FEF2F2; color: var(--pc-red);">HE</span></td>
+                <td class="mono" style="font-size: 13px;">1:42</td>
+                <td><span style="font-size: 12px; padding: 2px 8px; border-radius: 4px; background: #ECFDF5; color: #059669; font-weight: 600;">Sold</span></td>
+              </tr>
+              <tr>
+                <td style="font-weight: 600;">Marina K.</td>
+                <td><span style="font-size: 12px; padding: 2px 6px; border-radius: 4px; background: #FEF3C7; color: #92400E;">RU</span></td>
+                <td class="mono" style="font-size: 13px;">3:48</td>
+                <td><span style="font-size: 12px; padding: 2px 8px; border-radius: 4px; background: #ECFDF5; color: #059669; font-weight: 600;">Sold</span></td>
+              </tr>
+              <tr>
+                <td style="font-weight: 600;">David R.</td>
+                <td><span style="font-size: 12px; padding: 2px 6px; border-radius: 4px; background: #FEF2F2; color: var(--pc-red);">HE</span></td>
+                <td class="mono" style="font-size: 13px;">2:15</td>
+                <td><span style="font-size: 12px; padding: 2px 8px; border-radius: 4px; background: #EFF6FF; color: var(--pc-blue); font-weight: 600;">Callback</span></td>
+              </tr>
+              <tr>
+                <td style="font-weight: 600;">Sarah T.</td>
+                <td><span style="font-size: 12px; padding: 2px 6px; border-radius: 4px; background: #EFF6FF; color: var(--pc-blue);">EN</span></td>
+                <td class="mono" style="font-size: 13px;">2:55</td>
+                <td><span style="font-size: 12px; padding: 2px 8px; border-radius: 4px; background: #ECFDF5; color: #059669; font-weight: 600;">Sold</span></td>
+              </tr>
+              <tr>
+                <td style="font-weight: 600;">Ahmed N.</td>
+                <td><span style="font-size: 12px; padding: 2px 6px; border-radius: 4px; background: #ECFDF5; color: #059669;">AR</span></td>
+                <td class="mono" style="font-size: 13px;">4:12</td>
+                <td><span style="font-size: 12px; padding: 2px 8px; border-radius: 4px; background: #FEF3C7; color: #92400E; font-weight: 600;">Handoff</span></td>
+              </tr>
+              <tr>
+                <td style="font-weight: 600;">Lena S.</td>
+                <td><span style="font-size: 12px; padding: 2px 6px; border-radius: 4px; background: #FEF3C7; color: #92400E;">RU</span></td>
+                <td class="mono" style="font-size: 13px;">1:58</td>
+                <td><span style="font-size: 12px; padding: 2px 8px; border-radius: 4px; background: #ECFDF5; color: #059669; font-weight: 600;">Sold</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      
+      <!-- Wave Status -->
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 24px;">
+        <div class="card" style="padding: 20px 24px; border-top: 3px solid var(--pc-success);">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <span class="wave-badge" style="background: #ECFDF5; color: #059669;">Wave 1</span>
+            <span style="font-size: 12px; color: var(--pc-success); font-weight: 600;">LIVE</span>
+          </div>
+          <div style="font-size: 14px; font-weight: 700; margin-bottom: 4px;">Core Conversation + Safety Valve</div>
+          <div style="font-size: 12px; color: var(--pc-grey-text);">F1 Consent | F2 Multilingual | F3 Quoting | F4 Handoff</div>
+        </div>
+        <div class="card" style="padding: 20px 24px; border-top: 3px solid var(--pc-success);">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <span class="wave-badge" style="background: #ECFDF5; color: #059669;">Wave 2</span>
+            <span style="font-size: 12px; color: var(--pc-success); font-weight: 600;">LIVE</span>
+          </div>
+          <div style="font-size: 14px; font-weight: 700; margin-bottom: 4px;">Close the Sale + Recovery</div>
+          <div style="font-size: 12px; color: var(--pc-grey-text);">F5 Payment | F6 Confirmation | F7 Recovery</div>
+        </div>
+        <div class="card" style="padding: 20px 24px; border-top: 3px solid var(--pc-warning);">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+            <span class="wave-badge" style="background: #FEF3C7; color: #92400E;">Wave 3</span>
+            <span style="font-size: 12px; color: var(--pc-warning); font-weight: 600;">IN DEV</span>
+          </div>
+          <div style="font-size: 14px; font-weight: 700; margin-bottom: 4px;">Personalization + Upsell</div>
+          <div style="font-size: 12px; color: var(--pc-grey-text);">F8 CRM History | F9 Upsell Engine</div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- === CALL SIMULATION VIEW === -->
+    <div id="view-simulation" style="display: none;">
+      <div style="display: grid; grid-template-columns: 1fr 340px; gap: 24px;">
+        
+        <!-- Call conversation -->
+        <div class="card" style="display: flex; flex-direction: column; height: calc(100vh - 120px);">
+          <div style="padding: 16px 24px; border-bottom: 1px solid var(--pc-grey-border); display: flex; justify-content: space-between; align-items: center;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+              <div style="width: 40px; height: 40px; border-radius: 12px; background: linear-gradient(135deg, var(--pc-red), var(--pc-red-hover)); display: flex; align-items: center; justify-content: center;">
+                <i data-lucide="phone-call" style="width: 18px; height: 18px; color: white;"></i>
+              </div>
+              <div>
+                <div style="font-size: 15px; font-weight: 700;">Live Call Simulation</div>
+                <div style="font-size: 12px; color: var(--pc-grey-text);" id="simStatus">Ready to start</div>
+              </div>
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <button onclick="startSimulation()" id="simStartBtn" style="padding: 8px 20px; background: var(--pc-red); color: white; border: none; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; transition: all 0.2s;">
+                <span style="display: flex; align-items: center; gap: 6px;"><i data-lucide="play" style="width: 14px; height: 14px;"></i> Start Call</span>
+              </button>
+              <button onclick="resetSimulation()" style="padding: 8px 16px; background: var(--pc-grey-bg); color: var(--pc-dark); border: 1px solid var(--pc-grey-border); border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;">
+                Reset
+              </button>
+            </div>
+          </div>
+          
+          <div id="callLog" style="flex: 1; overflow-y: auto; padding: 20px 24px; display: flex; flex-direction: column; gap: 12px;">
+            <div style="text-align: center; color: var(--pc-grey-text); font-size: 14px; padding: 40px 0;">
+              <i data-lucide="phone-outgoing" style="width: 48px; height: 48px; margin: 0 auto 12px; display: block; opacity: 0.3;"></i>
+              Press "Start Call" to simulate a returning customer conversation
+            </div>
+          </div>
+          
+          <div style="padding: 12px 24px; border-top: 1px solid var(--pc-grey-border); display: flex; justify-content: space-between; align-items: center; background: var(--pc-grey-bg);">
+            <div class="mono" style="font-size: 13px; color: var(--pc-grey-text);">
+              Call Timer: <span id="callTimer" style="color: var(--pc-dark); font-weight: 500;">00:00</span>
+            </div>
+            <div style="display: flex; gap: 16px;">
+              <span style="font-size: 12px; color: var(--pc-grey-text);">Persona: Yossi (returning)</span>
+              <span style="font-size: 12px; color: var(--pc-grey-text);">Language: Hebrew</span>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Call metadata panel -->
+        <div style="display: flex; flex-direction: column; gap: 16px;">
+          
+          <div class="card" style="padding: 20px;">
+            <div style="font-size: 14px; font-weight: 700; margin-bottom: 12px;">Customer Profile</div>
+            <div style="display: flex; align-items: center; gap: 12px; margin-bottom: 16px;">
+              <div style="width: 44px; height: 44px; border-radius: 12px; background: var(--pc-grey-bg); display: flex; align-items: center; justify-content: center;">
+                <i data-lucide="user" style="width: 20px; height: 20px; color: var(--pc-grey-text);"></i>
+              </div>
+              <div>
+                <div style="font-size: 14px; font-weight: 600;">Yossi Mizrahi</div>
+                <div style="font-size: 12px; color: var(--pc-grey-text);">Returning customer | 3 past policies</div>
+              </div>
+            </div>
+            <div style="display: grid; gap: 8px; font-size: 13px;">
+              <div style="display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--pc-grey-border);">
+                <span style="color: var(--pc-grey-text);">Last Trip</span>
+                <span style="font-weight: 500;">Thailand, Mar 2025</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--pc-grey-border);">
+                <span style="color: var(--pc-grey-text);">Preferred Tier</span>
+                <span style="font-weight: 500;">Comprehensive</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--pc-grey-border);">
+                <span style="color: var(--pc-grey-text);">Language</span>
+                <span style="font-weight: 500;">Hebrew</span>
+              </div>
+              <div style="display: flex; justify-content: space-between; padding: 6px 0;">
+                <span style="color: var(--pc-grey-text);">Lead Source</span>
+                <span style="font-weight: 500;">Google Ads</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="card" style="padding: 20px;">
+            <div style="font-size: 14px; font-weight: 700; margin-bottom: 12px;">Slot Filling</div>
+            <div id="slotPanel" style="display: grid; gap: 6px; font-size: 13px;">
+              <div class="slot-item" data-slot="destination" style="display: flex; justify-content: space-between; padding: 8px 10px; background: var(--pc-grey-bg); border-radius: 6px;">
+                <span style="color: var(--pc-grey-text);">Destination</span>
+                <span style="color: var(--pc-grey-text);">Waiting...</span>
+              </div>
+              <div class="slot-item" data-slot="dates" style="display: flex; justify-content: space-between; padding: 8px 10px; background: var(--pc-grey-bg); border-radius: 6px;">
+                <span style="color: var(--pc-grey-text);">Dates</span>
+                <span style="color: var(--pc-grey-text);">Waiting...</span>
+              </div>
+              <div class="slot-item" data-slot="travelers" style="display: flex; justify-content: space-between; padding: 8px 10px; background: var(--pc-grey-bg); border-radius: 6px;">
+                <span style="color: var(--pc-grey-text);">Travelers</span>
+                <span style="color: var(--pc-grey-text);">Waiting...</span>
+              </div>
+              <div class="slot-item" data-slot="tier" style="display: flex; justify-content: space-between; padding: 8px 10px; background: var(--pc-grey-bg); border-radius: 6px;">
+                <span style="color: var(--pc-grey-text);">Tier</span>
+                <span style="color: var(--pc-grey-text);">Waiting...</span>
+              </div>
+              <div class="slot-item" data-slot="quote" style="display: flex; justify-content: space-between; padding: 8px 10px; background: var(--pc-grey-bg); border-radius: 6px;">
+                <span style="color: var(--pc-grey-text);">Quote</span>
+                <span style="color: var(--pc-grey-text);">Waiting...</span>
+              </div>
+              <div class="slot-item" data-slot="payment" style="display: flex; justify-content: space-between; padding: 8px 10px; background: var(--pc-grey-bg); border-radius: 6px;">
+                <span style="color: var(--pc-grey-text);">Payment</span>
+                <span style="color: var(--pc-grey-text);">Waiting...</span>
+              </div>
+            </div>
+          </div>
+          
+          <div class="card" style="padding: 20px;">
+            <div style="font-size: 14px; font-weight: 700; margin-bottom: 12px;">Compliance</div>
+            <div id="compliancePanel" style="display: grid; gap: 6px; font-size: 12px;">
+              <div class="compliance-item" data-check="ai-disclosure" style="display: flex; align-items: center; gap: 8px; padding: 6px 0;">
+                <i data-lucide="circle" style="width: 14px; height: 14px; color: var(--pc-grey-border);"></i>
+                <span style="color: var(--pc-grey-text);">AI Disclosure (Art. 50)</span>
+              </div>
+              <div class="compliance-item" data-check="call-consent" style="display: flex; align-items: center; gap: 8px; padding: 6px 0;">
+                <i data-lucide="circle" style="width: 14px; height: 14px; color: var(--pc-grey-border);"></i>
+                <span style="color: var(--pc-grey-text);">Call Consent (30A)</span>
+              </div>
+              <div class="compliance-item" data-check="recording-consent" style="display: flex; align-items: center; gap: 8px; padding: 6px 0;">
+                <i data-lucide="circle" style="width: 14px; height: 14px; color: var(--pc-grey-border);"></i>
+                <span style="color: var(--pc-grey-text);">Recording Consent (Am. 13)</span>
+              </div>
+              <div class="compliance-item" data-check="pci" style="display: flex; align-items: center; gap: 8px; padding: 6px 0;">
+                <i data-lucide="circle" style="width: 14px; height: 14px; color: var(--pc-grey-border);"></i>
+                <span style="color: var(--pc-grey-text);">PCI DSS (Recording Pause)</span>
+              </div>
+              <div class="compliance-item" data-check="cooling-off" style="display: flex; align-items: center; gap: 8px; padding: 6px 0;">
+                <i data-lucide="circle" style="width: 14px; height: 14px; color: var(--pc-grey-border);"></i>
+                <span style="color: var(--pc-grey-text);">Cooling-Off Disclosure</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- === LIVE CALLS VIEW === -->
+    <div id="view-calls" style="display: none;">
+      <div class="card">
+        <div style="padding: 20px 24px; border-bottom: 1px solid var(--pc-grey-border); display: flex; justify-content: space-between; align-items: center;">
+          <div>
+            <div style="font-size: 16px; font-weight: 700;">Active Calls</div>
+            <div style="font-size: 12px; color: var(--pc-grey-text);">Calls currently in progress</div>
+          </div>
+          <span style="display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; color: #059669; padding: 6px 12px; background: #ECFDF5; border-radius: 8px;"><span class="status-dot live"></span> 3 Active</span>
+        </div>
+        <table class="data-table" style="width: 100%;">
+          <thead><tr><th>Customer</th><th>Language</th><th>Stage</th><th>Duration</th><th>Slots Filled</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><div style="font-weight: 600;">Noa B.</div><div style="font-size: 12px; color: var(--pc-grey-text);">Returning | Google Ads</div></td>
+              <td><span style="font-size: 12px; padding: 2px 6px; border-radius: 4px; background: #FEF2F2; color: var(--pc-red);">HE</span></td>
+              <td><span style="font-size: 12px; font-weight: 600; color: var(--pc-blue);">Quote Presentation</span></td>
+              <td class="mono" style="font-size: 13px;">1:23</td>
+              <td><div style="display: flex; gap: 3px;"><span style="width: 6px; height: 6px; border-radius: 50%; background: var(--pc-success);"></span><span style="width: 6px; height: 6px; border-radius: 50%; background: var(--pc-success);"></span><span style="width: 6px; height: 6px; border-radius: 50%; background: var(--pc-success);"></span><span style="width: 6px; height: 6px; border-radius: 50%; background: var(--pc-success);"></span><span style="width: 6px; height: 6px; border-radius: 50%; background: var(--pc-grey-border);"></span></div></td>
+              <td><span class="status-dot live"></span></td>
+            </tr>
+            <tr>
+              <td><div style="font-weight: 600;">Alex P.</div><div style="font-size: 12px; color: var(--pc-grey-text);">New | Broker</div></td>
+              <td><span style="font-size: 12px; padding: 2px 6px; border-radius: 4px; background: #FEF3C7; color: #92400E;">RU</span></td>
+              <td><span style="font-size: 12px; font-weight: 600; color: var(--pc-warning);">Needs Assessment</span></td>
+              <td class="mono" style="font-size: 13px;">0:48</td>
+              <td><div style="display: flex; gap: 3px;"><span style="width: 6px; height: 6px; border-radius: 50%; background: var(--pc-success);"></span><span style="width: 6px; height: 6px; border-radius: 50%; background: var(--pc-grey-border);"></span><span style="width: 6px; height: 6px; border-radius: 50%; background: var(--pc-grey-border);"></span><span style="width: 6px; height: 6px; border-radius: 50%; background: var(--pc-grey-border);"></span><span style="width: 6px; height: 6px; border-radius: 50%; background: var(--pc-grey-border);"></span></div></td>
+              <td><span class="status-dot live"></span></td>
+            </tr>
+            <tr>
+              <td><div style="font-weight: 600;">Shira G.</div><div style="font-size: 12px; color: var(--pc-grey-text);">Returning | Meta</div></td>
+              <td><span style="font-size: 12px; padding: 2px 6px; border-radius: 4px; background: #FEF2F2; color: var(--pc-red);">HE</span></td>
+              <td><span style="font-size: 12px; font-weight: 600; color: var(--pc-success);">Payment (DTMF)</span></td>
+              <td class="mono" style="font-size: 13px;">2:41</td>
+              <td><div style="display: flex; gap: 3px;"><span style="width: 6px; height: 6px; border-radius: 50%; background: var(--pc-success);"></span><span style="width: 6px; height: 6px; border-radius: 50%; background: var(--pc-success);"></span><span style="width: 6px; height: 6px; border-radius: 50%; background: var(--pc-success);"></span><span style="width: 6px; height: 6px; border-radius: 50%; background: var(--pc-success);"></span><span style="width: 6px; height: 6px; border-radius: 50%; background: var(--pc-success);"></span></div></td>
+              <td><span class="status-dot live"></span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      
+      <!-- Handoff rate card below -->
+      <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 24px;">
+        <div class="card kpi-card">
+          <div class="kpi-label">Handoff Rate Today</div>
+          <div class="kpi-value" style="font-size: 28px;">18.2%</div>
+          <span class="kpi-delta up"><i data-lucide="trending-up" style="width: 14px; height: 14px;"></i> Below 25% target</span>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label">Avg Lead Response</div>
+          <div class="kpi-value" style="font-size: 28px;">42s</div>
+          <span class="kpi-delta up"><i data-lucide="trending-up" style="width: 14px; height: 14px;"></i> Under 60s target</span>
+        </div>
+        <div class="card kpi-card">
+          <div class="kpi-label">DTMF Payment Rate</div>
+          <div class="kpi-value" style="font-size: 28px;">83.1%</div>
+          <span class="kpi-delta up"><i data-lucide="trending-up" style="width: 14px; height: 14px;"></i> Above 80% target</span>
+        </div>
+      </div>
+    </div>
+    
+    <!-- Placeholder views -->
+    <div id="view-funnel" style="display: none;">
+      <div class="card" style="padding: 40px; text-align: center;">
+        <i data-lucide="filter" style="width: 48px; height: 48px; color: var(--pc-grey-border); margin: 0 auto 16px; display: block;"></i>
+        <div style="font-size: 18px; font-weight: 700; margin-bottom: 8px;">Detailed Funnel Analytics</div>
+        <div style="font-size: 14px; color: var(--pc-grey-text);">Deep-dive funnel analysis with drop-off points, conversion by source, and A/B test results. Available in Wave 3.</div>
+      </div>
+    </div>
+    
+    <div id="view-languages" style="display: none;">
+      <div class="card" style="padding: 40px; text-align: center;">
+        <i data-lucide="globe" style="width: 48px; height: 48px; color: var(--pc-grey-border); margin: 0 auto 16px; display: block;"></i>
+        <div style="font-size: 18px; font-weight: 700; margin-bottom: 8px;">Language Performance</div>
+        <div style="font-size: 14px; color: var(--pc-grey-text);">Per-language STT accuracy, conversion rates, average duration, and objection patterns. Available in Wave 3.</div>
+      </div>
+    </div>
+    
+  </main>
+
+  <script>
+    lucide.createIcons();
+    
+    // ============ VIEW SWITCHING ============
+    function showView(view) {
+      document.querySelectorAll('[id^="view-"]').forEach(v => v.style.display = 'none');
+      document.getElementById('view-' + view).style.display = '';
+      document.querySelectorAll('.sidebar-item').forEach(i => i.classList.remove('active'));
+      event.currentTarget.classList.add('active');
+      if (view === 'dashboard') animateDashboard();
+    }
+    
+    // ============ KPI COUNTER ANIMATION ============
+    function animateCounters() {
+      document.querySelectorAll('.kpi-value[data-count]').forEach(el => {
+        const target = parseFloat(el.dataset.count);
+        const prefix = el.dataset.prefix || '';
+        const suffix = el.dataset.suffix || '';
+        const decimals = target % 1 !== 0 ? 1 : 0;
+        const duration = 1200;
+        const start = performance.now();
+        
+        function tick(now) {
+          const elapsed = now - start;
+          const progress = Math.min(elapsed / duration, 1);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          const current = target * eased;
+          
+          if (target >= 1000) {
+            el.textContent = prefix + Math.round(current).toLocaleString() + suffix;
+          } else {
+            el.textContent = prefix + current.toFixed(decimals) + suffix;
+          }
+          
+          if (progress < 1) requestAnimationFrame(tick);
+        }
+        requestAnimationFrame(tick);
+      });
+    }
+    
+    // ============ CHART RENDERING ============
+    function renderHourlyChart() {
+      const container = document.getElementById('hourlyChart');
+      if (!container) return;
+      container.innerHTML = '';
+      
+      const callData = [8, 12, 28, 45, 52, 38, 32, 25, 18, 22, 30, 35, 28, 15, 10, 6, 8, 14];
+      const convData = [65, 68, 72, 78, 74, 76, 71, 73, 82, 80, 75, 72, 74, 70, 68, 85, 88, 82];
+      const maxCalls = Math.max(...callData);
+      const barWidth = (container.offsetWidth - 40) / callData.length;
+      
+      // SVG for line
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.style.cssText = 'position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none;';
+      
+      callData.forEach((val, i) => {
+        const bar = document.createElement('div');
+        bar.className = 'chart-bar';
+        const height = (val / maxCalls) * 160;
+        bar.style.cssText = `left: ${i * barWidth + 10}px; width: ${barWidth - 6}px; height: 0px; background: var(--pc-red); opacity: 0.85;`;
+        container.appendChild(bar);
+        setTimeout(() => { bar.style.height = height + 'px'; }, i * 40);
+      });
+      
+      // Conversion line
+      setTimeout(() => {
+        const points = convData.map((v, i) => {
+          const x = i * barWidth + 10 + (barWidth - 6) / 2;
+          const y = 180 - ((v - 60) / 35) * 160;
+          return `${x},${y}`;
+        }).join(' ');
+        
+        const polyline = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+        polyline.setAttribute('points', points);
+        polyline.setAttribute('class', 'chart-line');
+        polyline.setAttribute('stroke', '#3B82F6');
+        polyline.setAttribute('fill', 'none');
+        polyline.style.strokeDasharray = polyline.getTotalLength ? '2000' : '2000';
+        polyline.style.strokeDashoffset = '2000';
+        polyline.style.transition = 'stroke-dashoffset 1.5s ease';
+        svg.appendChild(polyline);
+        container.appendChild(svg);
+        requestAnimationFrame(() => { polyline.style.strokeDashoffset = '0'; });
+      }, 600);
+    }
+    
+    // ============ FUNNEL BAR ANIMATION ============
+    function animateFunnelBars() {
+      document.querySelectorAll('.funnel-bar[data-width]').forEach((bar, i) => {
+        setTimeout(() => {
+          bar.style.width = bar.dataset.width;
+        }, i * 100);
+      });
+    }
+    
+    function animateDashboard() {
+      animateCounters();
+      renderHourlyChart();
+      animateFunnelBars();
+    }
+    
+    // ============ CALL SIMULATION ============
+    let simTimer = null;
+    let simSeconds = 0;
+    let simRunning = false;
+    
+    const simScript = [
+      { delay: 0, type: 'system', text: 'Lead received via Google Ads webhook. CRM lookup: returning customer. Initiating call...' },
+      { delay: 1500, type: 'system', text: 'Call connected. Language: Hebrew detected from CRM.' },
+      { delay: 2500, type: 'ronit', text: 'Shalom Yossi, this is Ronit, a PassportCard AI assistant. I see you traveled to Thailand last March with comprehensive coverage. Are you planning another trip? This call may be recorded for quality purposes. Would you like to continue, schedule a callback, or opt out?', compliance: ['ai-disclosure'] },
+      { delay: 4000, type: 'customer', text: 'Yes, Thailand again. This time with my wife and daughter.' },
+      { delay: 5000, type: 'ronit', text: 'Wonderful. Before we continue, I need your consent to record this call for quality and training purposes. Do you agree?', compliance: ['call-consent'] },
+      { delay: 6000, type: 'customer', text: 'Yes, that is fine.' },
+      { delay: 6500, type: 'system', text: 'Recording consent obtained. Amendment 13 compliant.', compliance: ['recording-consent'] },
+      { delay: 7500, type: 'ronit', text: 'Thank you. So Thailand for you, your wife, and your daughter. When are you traveling?', slots: { destination: 'Thailand' } },
+      { delay: 8500, type: 'customer', text: 'June 5th to the 16th. Eleven nights.' },
+      { delay: 9500, type: 'ronit', text: 'Perfect. June 5 to June 16, three travelers. I have your ages from last time. You usually prefer comprehensive coverage. Shall I quote that tier?', slots: { dates: 'Jun 5-16', travelers: '3 (2 adults, 1 child)' } },
+      { delay: 11000, type: 'customer', text: 'Yes, go ahead.' },
+      { delay: 12000, type: 'system', text: 'Calling PCIL Quoting API... Response: 1.8s. Three tiers generated.' },
+      { delay: 13500, type: 'ronit', text: 'Comprehensive for the three of you is NIS 890, or three payments of NIS 297. That covers medical up to one million dollars, trip cancellation, and luggage. Most families heading to Thailand choose comprehensive because a hospital visit there can cost $15,000 without insurance. 92% of our Thailand travelers select this tier.', slots: { tier: 'Comprehensive', quote: 'NIS 890 (3x NIS 297)' } },
+      { delay: 16000, type: 'customer', text: 'NIS 890 is fine. Let us do three payments.' },
+      { delay: 17000, type: 'ronit', text: 'Excellent choice. I will now guide you through secure payment. Please enter your credit card number using your phone keypad. The tones are masked for your security.' },
+      { delay: 18000, type: 'system', text: 'Recording PAUSED. Sycurio DTMF secure flow initiated. PCI DSS v4.0.1 compliant.', compliance: ['pci'] },
+      { delay: 20000, type: 'system', text: 'Card tokenized. CVV destroyed. Payment authorized: NIS 297.00 (1 of 3). Recording RESUMED.' },
+      { delay: 21500, type: 'ronit', text: 'Payment confirmed. Card ending in 4821, three payments of NIS 297 for a total of NIS 890. Your policy number is PCIL-2026-847291. Coverage is from June 5 to June 16 for all three travelers. The 24/7 emergency number is star-4949. You have 14 days to cancel for a full refund. I am sending your documents to WhatsApp now.', slots: { payment: 'Confirmed (4821)' }, compliance: ['cooling-off'] },
+      { delay: 24000, type: 'system', text: 'Policy documents delivered via WhatsApp. CSAT survey queued (5 min).' },
+      { delay: 25000, type: 'ronit', text: 'You are all set, Yossi. Have a wonderful trip to Thailand with your family. Thank you for choosing PassportCard.' },
+      { delay: 26000, type: 'customer', text: 'Thank you, Ronit. That was fast.' },
+      { delay: 27000, type: 'system', text: 'Call completed. Duration: 1:42. Result: POLICY SOLD. Revenue: NIS 890.' }
+    ];
+    
+    function startSimulation() {
+      if (simRunning) return;
+      simRunning = true;
+      simSeconds = 0;
+      const log = document.getElementById('callLog');
+      log.innerHTML = '';
+      document.getElementById('simStatus').textContent = 'Call in progress...';
+      document.getElementById('simStartBtn').style.opacity = '0.5';
+      
+      // Reset slots and compliance
+      document.querySelectorAll('.slot-item').forEach(s => {
+        s.style.background = 'var(--pc-grey-bg)';
+        s.querySelector('span:last-child').textContent = 'Waiting...';
+        s.querySelector('span:last-child').style.color = 'var(--pc-grey-text)';
+        s.querySelector('span:last-child').style.fontWeight = '400';
+      });
+      document.querySelectorAll('.compliance-item').forEach(c => {
+        const icon = c.querySelector('i');
+        icon.setAttribute('data-lucide', 'circle');
+        icon.style.color = 'var(--pc-grey-border)';
+        c.querySelector('span').style.color = 'var(--pc-grey-text)';
+      });
+      lucide.createIcons();
+      
+      // Timer
+      simTimer = setInterval(() => {
+        simSeconds++;
+        const m = Math.floor(simSeconds / 60);
+        const s = simSeconds % 60;
+        document.getElementById('callTimer').textContent = `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+      }, 1000);
+      
+      // Play script
+      simScript.forEach(item => {
+        setTimeout(() => {
+          if (!simRunning) return;
+          
+          const bubble = document.createElement('div');
+          bubble.className = 'call-bubble ' + item.type;
+          
+          if (item.type === 'ronit') {
+            bubble.innerHTML = `<div style="font-size: 11px; font-weight: 700; color: var(--pc-red); margin-bottom: 4px;">RONIT</div>${item.text}`;
+          } else if (item.type === 'customer') {
+            bubble.innerHTML = `<div style="font-size: 11px; font-weight: 700; color: var(--pc-dark); margin-bottom: 4px; text-align: right;">YOSSI</div>${item.text}`;
+          } else {
+            bubble.innerHTML = `<i data-lucide="activity" style="width: 12px; height: 12px; display: inline; vertical-align: middle;"></i> ${item.text}`;
+          }
+          
+          log.appendChild(bubble);
+          log.scrollTop = log.scrollHeight;
+          lucide.createIcons();
+          
+          // Update slots
+          if (item.slots) {
+            Object.entries(item.slots).forEach(([key, val]) => {
+              const slot = document.querySelector(`.slot-item[data-slot="${key}"]`);
+              if (slot) {
+                slot.style.background = '#ECFDF5';
+                const span = slot.querySelector('span:last-child');
+                span.textContent = val;
+                span.style.color = '#059669';
+                span.style.fontWeight = '600';
+              }
+            });
+          }
+          
+          // Update compliance
+          if (item.compliance) {
+            item.compliance.forEach(check => {
+              const comp = document.querySelector(`.compliance-item[data-check="${check}"]`);
+              if (comp) {
+                const icon = comp.querySelector('i');
+                icon.setAttribute('data-lucide', 'check-circle');
+                icon.style.color = 'var(--pc-success)';
+                comp.querySelector('span').style.color = 'var(--pc-dark)';
+                comp.querySelector('span').style.fontWeight = '600';
+                lucide.createIcons();
+              }
+            });
+          }
+          
+          // End of call
+          if (item === simScript[simScript.length - 1]) {
+            clearInterval(simTimer);
+            simRunning = false;
+            document.getElementById('simStatus').textContent = 'Call completed - Policy sold';
+            document.getElementById('simStartBtn').style.opacity = '1';
+          }
+        }, item.delay);
+      });
+    }
+    
+    function resetSimulation() {
+      simRunning = false;
+      clearInterval(simTimer);
+      simSeconds = 0;
+      document.getElementById('callTimer').textContent = '00:00';
+      document.getElementById('simStatus').textContent = 'Ready to start';
+      document.getElementById('simStartBtn').style.opacity = '1';
+      document.getElementById('callLog').innerHTML = `
+        <div style="text-align: center; color: var(--pc-grey-text); font-size: 14px; padding: 40px 0;">
+          <i data-lucide="phone-outgoing" style="width: 48px; height: 48px; margin: 0 auto 12px; display: block; opacity: 0.3;"></i>
+          Press "Start Call" to simulate a returning customer conversation
+        </div>`;
+      
+      document.querySelectorAll('.slot-item').forEach(s => {
+        s.style.background = 'var(--pc-grey-bg)';
+        s.querySelector('span:last-child').textContent = 'Waiting...';
+        s.querySelector('span:last-child').style.color = 'var(--pc-grey-text)';
+        s.querySelector('span:last-child').style.fontWeight = '400';
+      });
+      document.querySelectorAll('.compliance-item').forEach(c => {
+        const icon = c.querySelector('i');
+        icon.setAttribute('data-lucide', 'circle');
+        icon.style.color = 'var(--pc-grey-border)';
+        c.querySelector('span').style.color = 'var(--pc-grey-text)';
+        c.querySelector('span').style.fontWeight = '400';
+      });
+      lucide.createIcons();
+    }
+    
+    // ============ RESPONSIVE ============
+    function checkMobile() {
+      const btn = document.getElementById('menuBtn');
+      if (window.innerWidth <= 1024) {
+        btn.style.display = 'block';
+      } else {
+        btn.style.display = 'none';
+        document.getElementById('sidebar').classList.remove('open');
+      }
+    }
+    window.addEventListener('resize', checkMobile);
+    checkMobile();
+    
+    // ============ INIT ============
+    setTimeout(animateDashboard, 300);
+  </script>
+</body>
+</html>
